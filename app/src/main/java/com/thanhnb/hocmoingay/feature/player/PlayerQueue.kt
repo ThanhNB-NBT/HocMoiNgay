@@ -1,11 +1,13 @@
 package com.thanhnb.hocmoingay.feature.player
 
+import kotlinx.serialization.Serializable
 
 /**
  * Hàng đợi card của một lượt học. [order] chứa chỉ số card; trả lời sai thì card được thêm lại vào cuối (A4).
  * [results] theo vị trí trong [order]; [firstTry] theo card, chỉ lần trả lời đầu và chỉ card có chấm.
  * [graded]: các vị trí là câu có chấm, để thanh dưới biết có nói "Chính xác" / "Chưa đúng" hay không.
  */
+@Serializable
 data class PlayerQueue(
     val total: Int,
     val order: List<Int> = List(total) { it },
@@ -32,3 +34,10 @@ data class PlayerQueue(
 
     fun next(): PlayerQueue = if (finished) this else copy(pos = pos + 1)
 }
+
+/** Lượt học dở của một bài; [sig] là băm khoá card để đề đổi (cập nhật giáo trình, bài kiểm ngày khác) thì bỏ bản lưu. */
+@Serializable
+data class SavedQueue(val sig: Int, val q: PlayerQueue)
+
+/** Nơi giữ lượt học dở trên máy (SharedPreferences ở app, map ở test): thoát giữa bài, mở lại học tiếp đúng thẻ. */
+class QueueStore(val get: (lessonId: String) -> String?, val put: (lessonId: String, json: String?) -> Unit)

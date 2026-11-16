@@ -40,11 +40,13 @@ import com.thanhnb.hocmoingay.core.net.TestReport
 import com.thanhnb.hocmoingay.core.theme.JetBrainsMono
 import com.thanhnb.hocmoingay.core.theme.LocalFun
 import com.thanhnb.hocmoingay.core.ui.Pushable
+import com.thanhnb.hocmoingay.core.ui.PushButton
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import com.thanhnb.hocmoingay.feature.player.cards.Why
 import kotlin.math.roundToLong
 
 @Composable
-fun ResultBody(out: Outcome, lang: String, solution: String?) {
+fun ResultBody(out: Outcome, lang: String, solution: String?, onContinue: () -> Unit = {}) {
     val f = LocalFun.current
     val cs = MaterialTheme.colorScheme
     Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -75,6 +77,8 @@ fun ResultBody(out: Outcome, lang: String, solution: String?) {
         }
         if (out is Outcome.Submitted) {
             j.grade?.let { GradeCard(it) } ?: j.gradeError?.let { Text("Chưa có nhận xét: $it", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant) }
+            // nộp đạt: về trình phát, thẻ code tự tính xong và sang thẻ sau
+            if (good) PushButton("Tiếp tục", onContinue, Modifier.fillMaxWidth(), icon = Icons.AutoMirrored.Filled.ArrowForward)
             if (good && solution != null) {
                 var show by remember { mutableStateOf(false) }
                 TextButton(onClick = { show = !show }) { Text(if (show) "Ẩn lời giải mẫu" else "Xem lời giải mẫu") }

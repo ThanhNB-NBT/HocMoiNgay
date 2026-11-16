@@ -308,7 +308,7 @@ fun AppNav(graph: AppGraph) {
                         }
                         entry<LessonPlayer> { k ->
                             PlayerScreen(
-                                viewModel { PlayerViewModel(k.lessonId, graph.lessons, graph.code, graph.net.online, graph.db.learner().observeProgress(k.lessonId), graph.scope, graph.log) },
+                                viewModel { PlayerViewModel(k.lessonId, graph.lessons, graph.code, graph.net.online, graph.db.learner().observeProgress(k.lessonId), graph.scope, graph.log, saved = graph.queues) },
                                 k.lessonId, onBack = { backStack.removeLastOrNull() },
                                 onOpenEditor = { key -> backStack.add(CodeEditor(k.lessonId, key)) },
                                 onOpenLesson = { backStack.add(LessonPlayer(it)) },

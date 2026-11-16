@@ -86,7 +86,7 @@ fun EditorScreen(vm: EditorViewModel, onBack: () -> Unit) {
             }
         }
         s.result?.let { out ->
-            ModalBottomSheet(onDismissRequest = vm::dismissResult) { ResultBody(out, lang, card.solutions[lang]) }
+            ModalBottomSheet(onDismissRequest = vm::dismissResult) { ResultBody(out, lang, card.solutions[lang], onContinue = { vm.dismissResult(); onBack() }) }
         }
         if (showHints) ModalBottomSheet(onDismissRequest = { showHints = false }) {
             HintSheet(s, online, onMore = vm::openHint)

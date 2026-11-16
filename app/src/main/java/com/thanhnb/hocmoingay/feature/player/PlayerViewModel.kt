@@ -21,7 +21,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.thanhnb.hocmoingay.core.lesson.LessonJson
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 
 class PlayerViewModel(
     private val lessonId: String,
@@ -32,6 +35,7 @@ class PlayerViewModel(
     private val writeScope: CoroutineScope,              // graph.scope: ghi xong bài/card không bị huỷ khi đóng màn
     private val log: DailyLogRepo? = null,               // null ở test cũ: không ghi mạch
     private val now: () -> Long = System::currentTimeMillis,
+    private val saved: QueueStore? = null,               // null ở test cũ: không nhớ lượt học dở
 ) : ViewModel() {
     private val _body = MutableStateFlow<LessonBody?>(null)
     val body = _body.asStateFlow()
@@ -57,8 +61,13 @@ class PlayerViewModel(
             if (l == null) { _missing.value = true; return@launch }
             _body.value = l.body
             _track.value = l.track
-            _q.value = PlayerQueue(l.body.cards.size)
+            val sig = l.body.cards.map { it.key }.hashCode()
+            val resume = saved?.get(lessonId)?.let { runCatching { LessonJson.decodeFromString<SavedQueue>(it) }.getOrNull() }
+                ?.takeIf { it.sig == sig && it.q.total == l.body.cards.size && !it.q.finished && l.body.kind != "mock" }?.q
+            _q.value = resume ?: PlayerQueue(l.body.cards.size)
+            if (resume != null) start() // học dở: vào thẳng thẻ đang làm, không qua màn mở đầu
             repo.start(lessonId)
+            viewModelScope.launch { autoAdvanceOnCodePass(progress) }
             _grammar.value = l.body.grammar.mapNotNull { g -> repo.load(g)?.let { g to it.body.title } }
         }
     }
@@ -79,6 +88,8 @@ class PlayerViewModel(
         if (strand != null && log != null) writeScope.launch { log.addStrands(t, mapOf(strand to spent / 60_000.0)) }
         shownAt = t
         _q.update { it.next() }
+        // chỉ ghi ở "Tiếp": thẻ đã trả lời mà chưa bấm Tiếp thì mở lại làm lại thẻ đó, không kẹt ở trạng thái nửa vời
+        saved?.put(lessonId, if (_q.value.finished) null else LessonJson.encodeToString(SavedQueue(_body.value?.cards?.map { it.key }.hashCode(), _q.value)))
         if (_q.value.finished) {
             meter.flush(t)
             writeScope.launch { repo.finish(lessonId, _q.value.score) }
@@ -95,6 +106,24 @@ class PlayerViewModel(
         meter.flush(t)
         writeScope.launch { repo.finish(lessonId, score) }
     }
+
+    /**
+     * Nộp đạt ở editor: thẻ code đang đứng chuyển `pass` false → true thì tự trả lời và sang thẻ sau.
+     * So với lần phát trước (đọc thẳng Room, không qua giá trị rỗng ban đầu của [cardState]) để làm lại bài đã đạt không bị nhảy cóc.
+     */
+    private suspend fun autoAdvanceOnCodePass(progress: Flow<ProgressEntity?>) {
+        var before: Set<String>? = null
+        progress.map { cardStateOf(it) }.collect { s ->
+            val passed = _body.value?.cards.orEmpty().filter { it is CodeTask && s.passOf(it.key) }.map { it.key }.toSet()
+            val card = _q.value.current?.let { _body.value?.cards?.getOrNull(it) }
+            if (before != null && card is CodeTask && card.key in passed && card.key !in before!! && _started.value && !_q.value.answered) {
+                answer(true, false); next()
+            }
+            before = passed
+        }
+    }
+
+    private fun JsonObject.passOf(key: String) = ((this[key] as? JsonObject)?.get("pass") as? JsonPrimitive)?.booleanOrNull == true
 
     override fun onCleared() = meter.flush(now())
     fun saveCard(key: String, value: JsonObject) { writeScope.launch { repo.updateCard(lessonId, key) { value } } }

@@ -4,6 +4,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import com.thanhnb.hocmoingay.feature.reminder.Reminders
 import android.app.Application
+import com.thanhnb.hocmoingay.feature.player.QueueStore
 import androidx.work.WorkManager
 import com.thanhnb.hocmoingay.core.auth.AuthRepo
 import com.thanhnb.hocmoingay.core.db.HocDb
@@ -88,6 +89,9 @@ class AppGraph(app: Application) {
     }
     val assets = Assets(File(app.cacheDir, "assets")) { supabase.storage.from("content").downloadAuthenticated(it) }
     val reminders = Reminders(WorkManager.getInstance(app))
+    val queues = app.getSharedPreferences("player", Application.MODE_PRIVATE).let { p ->
+        QueueStore({ p.getString(it, null) }, { k, v -> p.edit().run { if (v == null) remove(k) else putString(k, v) }.apply() })
+    }
 
     init {
         // Giờ nhắc theo Cài đặt (spec §7.4): mở app và mỗi lần đổi giờ thì khớp lại lịch
