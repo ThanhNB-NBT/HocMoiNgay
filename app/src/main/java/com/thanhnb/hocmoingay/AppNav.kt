@@ -268,7 +268,7 @@ fun AppNav(graph: AppGraph) {
                             VocabScreen(
                                 viewModel {
                                     VocabViewModel(
-                                        k.courseId, graph.db.curriculum()::lessonsOf, graph.db.learner().observeRecallOf(k.courseId),
+                                        k.track, graph.db.curriculum()::lessonsOfTrack, graph.db.learner().observeRecallOfTrack(k.track),
                                         graph.reviews, graph.auth::currentUserId, graph.scope,
                                     )
                                 },

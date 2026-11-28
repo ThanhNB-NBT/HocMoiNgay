@@ -10,6 +10,7 @@ import com.thanhnb.hocmoingay.core.lesson.pendingCheckpoints
 
 const val PRACTICE_COURSE = "luyen-code"
 const val ENGLISH_COURSE = "english-work"
+const val VOCAB_COURSE = "english-vocab"
 const val CHECKPOINT_MINUTES = 10
 const val PLACEMENT_MINUTES = 10
 
@@ -24,9 +25,16 @@ fun activeCodeCourse(courses: List<CourseEntity>, active: List<String>, progress
         ?: code.firstOrNull { c -> parseOutline(c.outline).lessons().any { it.status == "ready" } }
 }
 
-/** Bài `ready` đầu tiên chưa xong theo thứ tự đề cương; [level] giới hạn một cấp (tiếng Anh theo trình độ). */
+/** Bài `ready` đầu tiên chưa xong theo thứ tự đề cương; [level] = bắt đầu từ cấp này (hết bài thì tự lên cấp sau). */
 fun nextLesson(outline: List<OutlineLevel>, done: Set<String>, level: String? = null): OutlineLesson? =
-    outline.filter { level == null || it.level == level }.lessons().firstOrNull { it.status == "ready" && it.id !in done }
+    outline.drop(outline.indexOfFirst { it.level == level }.coerceAtLeast(0)).lessons().firstOrNull { it.status == "ready" && it.id !in done }
+
+/** Bài tiếng Anh xen kẽ giữa các khoá [courses]: khoá có bài xong gần nhất xếp cuối; khoá hết bài thì sang khoá kế. */
+fun englishNext(courses: List<CourseEntity>, progress: List<ProgressEntity>, done: Set<String>, level: String): OutlineLesson? {
+    val last = progress.filter { !it.deleted && it.status == "done" }.sortedByDescending { it.updatedAt }
+        .firstNotNullOfOrNull { p -> courses.indexOfFirst { it.id == p.lessonId.substringBefore('/') }.takeIf { it >= 0 } } ?: -1
+    return (courses.drop(last + 1) + courses.take(last + 1)).firstNotNullOfOrNull { nextLesson(parseOutline(it.outline), done, level) }
+}
 
 /** Luyện code: ưu tiên bài chưa làm có mẫu giải đã gặp ở bài luyện đã xong; chưa có thì bài đầu tiên chưa làm. */
 fun pickPractice(lessons: List<Pair<OutlineLesson, List<String>>>, done: Set<String>): OutlineLesson? {

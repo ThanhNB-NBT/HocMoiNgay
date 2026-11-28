@@ -36,6 +36,19 @@ class TodaySourcesTest {
         assertEquals("e/A1/c1/x", nextLesson(ol, emptySet())?.id)
         assertEquals("e/A2/c2/b", nextLesson(ol, setOf("e/A2/c2/a"), level = "A2")?.id)
         assertNull(nextLesson(ol, setOf("e/A2/c2/a", "e/A2/c2/b"), level = "A2")) // c còn planned
+        assertEquals("e/A2/c2/a", nextLesson(ol, setOf("e/A1/c1/x"), level = "A1")?.id) // hết A1 thì lên A2
+    }
+
+    @Test fun tiengAnhXenKeGiuaCacKhoa() {
+        fun outline(c: String) = """[{"level":"A1","title":"A1","chapters":[{"id":"k","title":"K","lessons":[
+            {"id":"$c/A1/k/1","title":"1","status":"ready"},{"id":"$c/A1/k/2","title":"2","status":"ready"}]}]}]"""
+        val cs = listOf(course("english-work", "english", outline("english-work")), course("english-vocab", "english", outline("english-vocab")))
+        assertEquals("english-work/A1/k/1", englishNext(cs, emptyList(), emptySet(), "A1")?.id)
+        val p = listOf(prog("english-work/A1/k/1", 5), prog("python/a/b/c", 9)) // bài code không tính
+        assertEquals("english-vocab/A1/k/1", englishNext(cs, p, p.map { it.lessonId }.toSet(), "A1")?.id)
+        val all = setOf("english-vocab/A1/k/1", "english-vocab/A1/k/2")
+        assertEquals("english-work/A1/k/1", englishNext(cs, listOf(prog("english-vocab/A1/k/2", 5)), all, "A1")?.id)
+        assertEquals("english-work/A1/k/1", englishNext(cs, listOf(prog("english-work/A1/k/9", 5)), all, "A1")?.id) // khoá kia hết bài
     }
 
     @Test fun luyenCodeUuTienMauDaHoc() {

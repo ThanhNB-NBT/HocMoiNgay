@@ -71,7 +71,8 @@ class TodayViewModel(
             val ls = parseOutline(pc.outline).flatMap { lv -> lv.chapters.flatMap { it.lessons } }.filter { it.status == "ready" }
             pickPractice(ls.map { it to (loadBody(it.id)?.pattern ?: emptyList()) }, done)?.let { lesson(PickKind.PRACTICE, "code", it) }
         }
-        val english = x.courses.firstOrNull { it.id == ENGLISH_COURSE } ?: x.courses.firstOrNull { it.track == "english" }
+        val english = x.courses.filter { it.id == ENGLISH_COURSE || it.id == VOCAB_COURSE }
+            .ifEmpty { listOfNotNull(x.courses.firstOrNull { it.track == "english" }) }
         val level = x.settings.englishLevel
         val input = TodayInput(
             dailyMinutes = x.settings.dailyMinutes,
@@ -85,11 +86,11 @@ class TodayViewModel(
             codeCheckpoint = x.courses.filter { it.track == "code" }.firstNotNullOfOrNull { checkpointPick(it, byId, today, dayOf) },
             codeNext = code?.let { c -> nextLesson(parseOutline(c.outline), done)?.let { lesson(PickKind.NEXT, "code", it) } },
             practice = practice,
-            englishCheckpoint = english?.let { checkpointPick(it, byId, today, dayOf) },
+            englishCheckpoint = english.firstNotNullOfOrNull { checkpointPick(it, byId, today, dayOf) },
             englishNext = when {
-                english == null -> null
+                english.isEmpty() -> null
                 level == null -> Pick(PickKind.PLACEMENT, "english", "", "Bài xếp lớp tiếng Anh", PLACEMENT_MINUTES)
-                else -> nextLesson(parseOutline(english.outline), done, level)?.let { lesson(PickKind.NEXT, "english", it) }
+                else -> englishNext(english, x.progress, done, level)?.let { lesson(PickKind.NEXT, "english", it) }
             },
         )
         val days = x.logs.filter { it.active() }.map { LocalDate.parse(it.day) }.toSet()

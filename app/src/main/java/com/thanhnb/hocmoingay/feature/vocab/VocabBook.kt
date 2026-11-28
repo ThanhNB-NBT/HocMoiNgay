@@ -101,7 +101,8 @@ fun flashcardQueue(entries: List<VocabEntry>, cards: Map<String, ReviewCardEntit
 }
 
 class VocabViewModel(
-    private val courseId: String,
+    /** Gom từ của mọi khoá thuộc track, theo thứ tự khoá rồi bài. */
+    track: String,
     lessonsOf: suspend (String) -> List<LessonEntity>,
     recall: Flow<List<ReviewCardEntity>>,
     private val repo: ReviewRepo,
@@ -112,19 +113,19 @@ class VocabViewModel(
     data class Ui(val entries: List<VocabEntry>, val cards: Map<String, ReviewCardEntity>)
 
     private val entries = flow {
-        emit(vocabEntries(lessonsOf(courseId).mapNotNull { l -> parseLesson(l.body)?.let { l.id to it } }))
+        emit(vocabEntries(lessonsOf(track).mapNotNull { l -> parseLesson(l.body)?.let { l.id to it } }))
     }
 
     val ui = combine(entries, recall) { es, cs -> Ui(es, cs.associateBy { it.ref }) }
         .flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    private val blank = ReviewCardEntity(id = "", userId = "", ref = "", kind = "recall", track = "english", courseId = courseId, due = 0, updatedAt = 0)
+    private val blank = ReviewCardEntity(id = "", userId = "", ref = "", kind = "recall", track = track, courseId = "", due = 0, updatedAt = 0)
 
     fun preview(ref: String): Map<Rating, Long> = repo.preview(ui.value?.cards?.get(ref) ?: blank)
 
     fun learn(ref: String, r: Rating) {
         val u = uid() ?: return
-        writeScope.launch { repo.learn(u, ref, courseId, r) }
+        writeScope.launch { repo.learn(u, ref, ref.substringBefore('/'), r) }
     }
 }
 

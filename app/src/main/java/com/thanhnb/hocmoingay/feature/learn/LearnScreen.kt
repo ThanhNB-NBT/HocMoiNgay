@@ -71,7 +71,6 @@ import com.thanhnb.hocmoingay.core.ui.rise
 import com.thanhnb.hocmoingay.core.ui.shared
 import com.thanhnb.hocmoingay.feature.Placeholder
 import com.thanhnb.hocmoingay.feature.ScreenHeader
-import com.thanhnb.hocmoingay.feature.today.ENGLISH_COURSE
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -154,7 +153,7 @@ fun LearnScreen(
                     if (featured != null) item(key = "feat-${featured.course.id}") {
                         FeaturedCourse(featured, Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp).rise(0)) { onOpenCourse(featured.course.id) }
                     }
-                    if (track == Track.ENGLISH) item(key = "vocab") { VocabRow(Modifier.rise(1)) { onOpenVocab(ENGLISH_COURSE) } }
+                    if (track == Track.ENGLISH) item(key = "vocab") { VocabRow(Modifier.rise(1)) { onOpenVocab("english") } }
                     if (rest.isNotEmpty()) {
                         item(key = "sec") {
                             Row(Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 10.dp), verticalAlignment = Alignment.Bottom) {
