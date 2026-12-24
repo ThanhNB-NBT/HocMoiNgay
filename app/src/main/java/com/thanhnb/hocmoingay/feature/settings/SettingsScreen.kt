@@ -37,16 +37,22 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.thanhnb.hocmoingay.core.auth.ChangePasswordDialog
+import com.thanhnb.hocmoingay.core.speech.BUILT_IN_VOICES
+import com.thanhnb.hocmoingay.core.speech.LocalTts
+import com.thanhnb.hocmoingay.core.speech.Tts
 import com.thanhnb.hocmoingay.core.theme.ThemeMode
 import com.thanhnb.hocmoingay.core.theme.ThemeStyle
 import com.thanhnb.hocmoingay.core.ui.PushButton
@@ -151,6 +157,7 @@ fun SettingsScreen(
                 PushButton(if (s.englishLevel == null) "Làm bài xếp lớp" else "Làm lại bài xếp lớp", onPlacement, Modifier.fillMaxWidth(),
                     color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer,)
             }
+            LocalTts.current?.let { VoiceSection(it) }
             Section("Tài khoản") {
                 Hint(email ?: "Chưa đăng nhập")
                 PushButton("Đổi mật khẩu", { pwDone = null; changingPw = true }, Modifier.fillMaxWidth(),
@@ -178,6 +185,42 @@ private fun Section(text: String, content: @Composable () -> Unit) =
             content()
         }
     }
+
+/** Chọn giọng đọc tiếng Anh: giọng đóng sẵn trong app hoặc giọng máy đã cài; chạm vào là đọc thử luôn. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun VoiceSection(tts: Tts) {
+    val system by tts.system.collectAsStateWithLifecycle()
+    val voices by tts.voices.collectAsStateWithLifecycle()
+    val voice by tts.voice.collectAsStateWithLifecycle()
+    val ctx = LocalContext.current
+    val owner = remember { Any() }
+    LifecycleResumeEffect(system) { tts.refreshVoices(); onPauseOrDispose { tts.stop(owner) } }
+    Section("Giọng đọc tiếng Anh") {
+        Hint("Chạm vào một giọng để nghe thử. Bài hội thoại vẫn có nhiều giọng, giọng này dành cho người nói đầu tiên.")
+        val pick = { id: String? -> tts.setVoice(id); tts.speak(VOICE_SAMPLE, owner) }
+        if (tts.hasBuiltIn) {
+            Text("Có sẵn trong app", style = MaterialTheme.typography.labelLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                BUILT_IN_VOICES.forEach { v -> FilterChip(selected = voice == v.id, onClick = { pick(v.id) }, label = { Text(v.label) }) }
+            }
+        }
+        Text("Giọng của máy", style = MaterialTheme.typography.labelLarge)
+        if (system == Tts.Status.UNAVAILABLE) {
+            Hint("Máy này không có bộ đọc tiếng Anh.")
+            return@Section
+        }
+        if (system == Tts.Status.MISSING_DATA) Hint("Máy chưa có giọng đọc tiếng Anh.")
+        if (system == Tts.Status.READY) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = voice == null, onClick = { pick(null) }, label = { Text("Mặc định") })
+            voices.forEach { v -> FilterChip(selected = voice == v.id, onClick = { pick(v.id) }, label = { Text(v.label) }) }
+        }
+        PushButton("Tải thêm giọng", { tts.installVoice(ctx) }, Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer,)
+    }
+}
+
+private const val VOICE_SAMPLE = "Hello! Nice to meet you. What time is it now?"
 
 @Composable
 private fun Hint(text: String) =

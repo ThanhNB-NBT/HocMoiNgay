@@ -94,6 +94,9 @@ android {
         buildConfig = true
     }
 
+    // Nén .so trong APK: app phát hành bằng file APK tải thẳng, bản tải về nhẹ hơn ~9 MB
+    packaging { jniLibs { useLegacyPackaging = true } }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
