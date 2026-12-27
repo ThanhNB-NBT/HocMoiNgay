@@ -23,6 +23,9 @@ data class PlayerQueue(
     val progress: Float get() = if (total == 0) 1f else done.size.toFloat() / total
     val score: Int get() = if (firstTry.isEmpty()) 100 else firstTry.values.count { it } * 100 / firstTry.size
 
+    /** Thẻ đang mở là thẻ đã sai trước đó trong bài, nay quay lại. */
+    val retrying: Boolean get() = !finished && order.indexOf(order[pos]) < pos
+
     fun answer(ok: Boolean, graded: Boolean = true): PlayerQueue {
         val i = current ?: return this
         if (answered) return this

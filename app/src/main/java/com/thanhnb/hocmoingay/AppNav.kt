@@ -90,6 +90,8 @@ import com.thanhnb.hocmoingay.core.ui.CardsIcon
 import com.thanhnb.hocmoingay.feature.Placeholder
 import com.thanhnb.hocmoingay.feature.course.CourseScreen
 import com.thanhnb.hocmoingay.feature.course.CourseViewModel
+import com.thanhnb.hocmoingay.feature.challenge.ChallengeScreen
+import com.thanhnb.hocmoingay.feature.challenge.ChallengeViewModel
 import com.thanhnb.hocmoingay.feature.editor.EditorScreen
 import com.thanhnb.hocmoingay.feature.editor.EditorViewModel
 import com.thanhnb.hocmoingay.feature.learn.LearnScreen
@@ -279,6 +281,7 @@ fun AppNav(graph: AppGraph) {
                             ReviewScreen(
                                 viewModel { ReviewViewModel(graph.reviews, { graph.lessons.load(it)?.body }, graph.scope, graph.db.learner().observeNextDue(), graph.log) },
                                 online = graph.net.online.collectAsStateWithLifecycle().value, api = graph.code, icon = CardsIcon,
+                                onChallenge = { backStack.add(Challenge) },
                             )
                         }
                         entry<Profile>(metadata = TabMeta) {
@@ -297,6 +300,18 @@ fun AppNav(graph: AppGraph) {
                             PlacementScreen(
                                 viewModel { PlacementViewModel(graph.db.curriculum()::placement, graph.settings, graph.scope) },
                                 onBack = { backStack.removeLastOrNull() },
+                            )
+                        }
+                        entry<Challenge> {
+                            ChallengeScreen(
+                                viewModel {
+                                    ChallengeViewModel(
+                                        graph.db.learner().observeAllProgress(), graph.db.curriculum().observeCourses(BuildConfig.SHOW_SAMPLES),
+                                        graph.lessons::load, graph.scope, graph.log,
+                                    )
+                                },
+                                online = graph.net.online.collectAsStateWithLifecycle().value, api = graph.code,
+                                onBack = { backStack.removeLastOrNull() }, onOpenLesson = { backStack.add(LessonPlayer(it)) },
                             )
                         }
                         entry<CourseDetail> { k ->

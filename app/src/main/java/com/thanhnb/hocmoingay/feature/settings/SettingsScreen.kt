@@ -76,6 +76,7 @@ class SettingsViewModel(private val repo: SettingsRepo) : ViewModel() {
     fun setMinutes(m: Int) = edit { it.copy(dailyMinutes = m) }
     fun addTime(t: String) = edit { it.copy(reminders = addReminder(it.reminders, t)) }
     fun removeTime(t: String) = edit { it.copy(reminders = it.reminders - t) }
+    fun setMascot(on: Boolean) = edit { it.copy(mascot = on) }
     fun setLanguage(l: String) = edit { it.copy(preferredLanguage = l) }
 }
 
@@ -122,6 +123,11 @@ fun SettingsScreen(
                     listOf(ThemeMode.SYSTEM to "Hệ thống", ThemeMode.LIGHT to "Sáng", ThemeMode.DARK to "Tối"),
                     selected = s.mode, onSelect = vm::setMode,
                 )
+            }
+
+            Section("Linh vật mặt trời") {
+                Hint("Mặt trời đổi nét mặt theo việc học của bạn ở Hôm nay, khi trả lời và khi xong bài.")
+                Segmented(listOf(true to "Hiện", false to "Ẩn"), selected = s.mascot, onSelect = vm::setMascot)
             }
 
             Section("Thời lượng mỗi ngày") {

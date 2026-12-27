@@ -10,6 +10,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object Profile : Screen
 @Serializable data object Settings : Screen
 @Serializable data object Placement : Screen
+@Serializable data object Challenge : Screen
 @Serializable data class CourseDetail(val courseId: String) : Screen
 @Serializable data class VocabBook(val track: String) : Screen
 @Serializable data class LessonPlayer(val lessonId: String) : Screen

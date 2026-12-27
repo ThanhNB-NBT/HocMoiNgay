@@ -66,7 +66,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thanhnb.hocmoingay.core.theme.LocalTrack
 import com.thanhnb.hocmoingay.core.theme.ProvideTrack
 import com.thanhnb.hocmoingay.core.theme.Track
+import com.thanhnb.hocmoingay.core.ui.LocalMascot
 import com.thanhnb.hocmoingay.core.ui.Sunrise
+import com.thanhnb.hocmoingay.core.ui.todayMood
 import com.thanhnb.hocmoingay.core.ui.PushButton
 import com.thanhnb.hocmoingay.core.ui.Pushable
 import com.thanhnb.hocmoingay.core.ui.TickUpNumber
@@ -176,7 +178,10 @@ private fun Band(ui: TodayViewModel.Ui, date: String, hello: String, next: Today
             Spacer(Modifier.width(6.dp))
             BandChip(BoltIcon, ui.xpToday, if (lightInk) BoltOnBand else BoltGold, "XP hôm nay")
         }
-        Text(hello, Modifier.padding(top = 6.dp, bottom = 18.dp).rise(0), style = type.headlineLarge, fontWeight = FontWeight.Bold, color = ink)
+        Row(Modifier.padding(top = 6.dp, bottom = 18.dp).rise(0), verticalAlignment = Alignment.CenterVertically) {
+            Text(hello, Modifier.weight(1f), style = type.headlineLarge, fontWeight = FontWeight.Bold, color = ink)
+            if (LocalMascot.current) Sunrise(Modifier.size(76.dp), ink, todayMood(ui.doneMinutes, ui.dailyMinutes))
+        }
         Row(Modifier.rise(1), verticalAlignment = Alignment.CenterVertically) {
             ProgressRing(
                 ui.doneMinutes.toFloat() / ui.dailyMinutes.coerceAtLeast(1), ink, ink.copy(alpha = 0.22f),

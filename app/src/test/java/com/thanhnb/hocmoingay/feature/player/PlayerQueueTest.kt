@@ -1,6 +1,7 @@
 package com.thanhnb.hocmoingay.feature.player
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -30,6 +31,17 @@ class PlayerQueueTest {
         val q = PlayerQueue(1).answer(false).answer(true)
         assertEquals(listOf(0, 0), q.order)
         assertEquals(false, q.results[0])
+    }
+
+    @Test fun chiTheDaSaiMoiLaQuayLai() {
+        var q = PlayerQueue(2)
+        assertFalse(q.retrying)
+        q = q.answer(false)
+        assertFalse("vừa sai, chưa quay lại", q.retrying)
+        q = q.next().answer(true).next()
+        assertTrue(q.retrying)
+        q = q.answer(true).next()
+        assertFalse("hết bài", q.retrying)
     }
 
     @Test fun baiRongLaXong() {

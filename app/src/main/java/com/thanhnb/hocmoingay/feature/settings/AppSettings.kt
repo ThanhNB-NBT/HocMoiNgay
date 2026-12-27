@@ -20,6 +20,8 @@ data class AppSettings(
     @SerialName("preferred_language") val preferredLanguage: String = "python",
     @SerialName("english_level") val englishLevel: String? = null,
     @SerialName("active_courses") val activeCourses: List<String> = emptyList(),
+    /** Linh vật mặt trời có biểu cảm; tắt thì chỉ còn dấu hiệu của app ở màn kết thúc. */
+    val mascot: Boolean = true,
 )
 
 val LANGUAGES = linkedMapOf(

@@ -25,6 +25,14 @@ class MarkdownTest {
         assertEquals(listOf(4 to 8, 9 to 14), s.spanStyles.map { it.start to it.end })
     }
 
+    @Test fun theOnChiDoiCodeGiuDauSao() {
+        fun the(t: String) = inlineCode(t, SpanStyle())
+        val s = the("Dùng `**kwargs` hay `*args`?")
+        assertEquals("Dùng **kwargs hay *args?", s.text)
+        assertEquals(listOf(5 to 13, 18 to 23), s.spanStyles.map { it.start to it.end })
+        for (t in listOf("hit * (a + b) + miss * (a + 2 * b)", "m & ~(1 << i)", "dấu ` lẻ")) assertEquals(t, the(t).text)
+    }
+
     @Test fun bangBoHangKe() = assertEquals(
         listOf(Md.Para("Bảng:"), Md.Table(listOf(listOf("I", "am"), listOf("he", "is"))), Md.Para("Hết")),
         parseMd("Bảng:\n\n| I | am |\n|---|---|\n| he | is |\nHết"),

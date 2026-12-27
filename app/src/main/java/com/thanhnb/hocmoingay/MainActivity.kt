@@ -9,6 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
@@ -20,6 +21,7 @@ import com.thanhnb.hocmoingay.core.auth.AuthState
 import com.thanhnb.hocmoingay.core.auth.LoginScreen
 import com.thanhnb.hocmoingay.core.auth.LoginViewModel
 import com.thanhnb.hocmoingay.core.theme.HocTheme
+import com.thanhnb.hocmoingay.core.ui.LocalMascot
 import com.thanhnb.hocmoingay.core.theme.isDark
 import com.thanhnb.hocmoingay.core.update.AutoUpdatePrompt
 import io.github.jan.supabase.auth.auth
@@ -57,10 +59,12 @@ class MainActivity : ComponentActivity() {
             }
             HocTheme(settings.theme, dark) {
                 Surface(Modifier.fillMaxSize()) {
-                    when (auth) {
-                        AuthState.Loading -> Unit
-                        AuthState.SignedOut -> LoginScreen(viewModel { LoginViewModel(g.supabase.auth) })
-                        is AuthState.SignedIn -> AppNav(g)
+                    CompositionLocalProvider(LocalMascot provides settings.mascot) {
+                        when (auth) {
+                            AuthState.Loading -> Unit
+                            AuthState.SignedOut -> LoginScreen(viewModel { LoginViewModel(g.supabase.auth) })
+                            is AuthState.SignedIn -> AppNav(g)
+                        }
                     }
                     AutoUpdatePrompt()
                 }

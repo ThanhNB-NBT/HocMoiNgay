@@ -54,6 +54,11 @@ class SettingsTest {
         assertEquals(JsonPrimitive(10), o["daily_minutes"])
     }
 
+    @Test fun linhVatMacDinhBatVaLuaChonTatDuocGiu() {
+        assertTrue("cài đặt cũ chưa có khoá này", decodeSettings("""{"daily_minutes":10}""").mascot)
+        assertFalse(decodeSettings(encodeSettings(AppSettings(mascot = false), null)).mascot)
+    }
+
     @Test fun giaTriLaKhongLamHongCaiDat() {
         val s = decodeSettings("""{"theme":"neon","daily_minutes":10}""")
         assertEquals(ThemeStyle.TWO_TONE, s.theme)

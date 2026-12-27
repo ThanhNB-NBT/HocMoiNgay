@@ -42,6 +42,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,6 +57,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -66,10 +68,14 @@ import com.thanhnb.hocmoingay.core.net.CodeApi
 import com.thanhnb.hocmoingay.core.review.Rating
 import com.thanhnb.hocmoingay.core.review.ReviewRepo
 import com.thanhnb.hocmoingay.core.review.spanText
+import com.thanhnb.hocmoingay.core.code.inlineCode
+import com.thanhnb.hocmoingay.core.theme.JetBrainsMono
 import com.thanhnb.hocmoingay.core.theme.LocalFun
 import com.thanhnb.hocmoingay.core.theme.LocalTrack
+import com.thanhnb.hocmoingay.core.theme.MONO_FEATURES
 import com.thanhnb.hocmoingay.core.theme.ProvideTrack
 import com.thanhnb.hocmoingay.core.theme.Track
+import com.thanhnb.hocmoingay.core.ui.BoltIcon
 import com.thanhnb.hocmoingay.core.ui.Sunrise
 import com.thanhnb.hocmoingay.core.ui.PushButton
 import com.thanhnb.hocmoingay.core.ui.Pushable
@@ -138,7 +144,7 @@ class ReviewViewModel(
 }
 
 @Composable
-fun ReviewScreen(vm: ReviewViewModel, online: Boolean, api: CodeApi, icon: ImageVector) {
+fun ReviewScreen(vm: ReviewViewModel, online: Boolean, api: CodeApi, icon: ImageVector, onChallenge: () -> Unit) {
     val ui = vm.ui.collectAsStateWithLifecycle().value
     val next = vm.nextDue.collectAsStateWithLifecycle().value
     // mở tab không ném thẳng vào câu hỏi: xem tổng quan trước, bấm "Bắt đầu ôn" mới vào phiên
@@ -148,17 +154,17 @@ fun ReviewScreen(vm: ReviewViewModel, online: Boolean, api: CodeApi, icon: Image
         ui.items.isEmpty() -> Placeholder(
             "Chưa có thẻ cần ôn",
             next?.let { "Thẻ tiếp theo đến hạn ${dueText(it)}." } ?: "Học xong bài nào, thẻ ôn của bài đó sẽ được xếp lịch và hiện ở đây.",
-            icon = icon,
+            icon = icon, action = { PushButton("Vào Thử thách", onChallenge) },
         )
-        ui.pos >= ui.items.size -> Finished(ui.items.size) { started = false; vm.reload() }
-        !started && ui.pos == 0 -> Intro(ui.items, icon) { started = true }
+        ui.pos >= ui.items.size -> Finished(ui.items.size, onChallenge) { started = false; vm.reload() }
+        !started && ui.pos == 0 -> Intro(ui.items, onChallenge) { started = true }
         else -> Session(ui, vm, online, api)
     }
 }
 
 /** Tổng quan trước phiên ôn: một con số lớn làm trọng tâm, thanh chia tỉ lệ theo mảng, 3 bước, nút ở đáy. */
 @Composable
-private fun Intro(items: List<ReviewItem>, icon: ImageVector, onStart: () -> Unit) {
+private fun Intro(items: List<ReviewItem>, onChallenge: () -> Unit, onStart: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     val en = items.count { it.card.track == "english" }
@@ -197,6 +203,19 @@ private fun Intro(items: List<ReviewItem>, icon: ImageVector, onStart: () -> Uni
                         Spacer(Modifier.width(12.dp))
                         Text(step, style = type.bodyMedium, color = cs.onSurfaceVariant)
                     }
+                }
+            }
+            Pushable(onChallenge, cs.surfaceContainerLowest, RoundedCornerShape(18.dp), Modifier.padding(bottom = 16.dp).fillMaxWidth().rise(3)) {
+                Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(40.dp).background(cs.secondaryContainer, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                        Icon(BoltIcon, null, tint = cs.onSecondaryContainer, modifier = Modifier.size(22.dp))
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Thử thách", style = type.titleSmall, fontWeight = FontWeight.Bold)
+                        Text("Trắc nghiệm trộn từ mọi bài đã học xong", style = type.bodySmall, color = cs.onSurfaceVariant)
+                    }
+                    Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = cs.onSurfaceVariant, modifier = Modifier.size(20.dp))
                 }
             }
         }
@@ -281,11 +300,12 @@ private fun Progress(pos: Int, total: Int) {
 
 @Composable
 private fun NoteFace(n: ReviewItem.Note, revealed: Boolean) {
+    val code = SpanStyle(fontFamily = JetBrainsMono, fontFeatureSettings = MONO_FEATURES, background = MaterialTheme.colorScheme.surfaceContainerHigh)
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(n.front, style = MaterialTheme.typography.headlineSmall)
+        Text(inlineCode(n.front, code), style = MaterialTheme.typography.headlineSmall)
         if (revealed) {
             HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.outlineVariant)
-            Text(n.back, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = LocalTrack.current.accent)
+            Text(inlineCode(n.back, code), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = LocalTrack.current.accent)
         }
     }
 }
@@ -334,7 +354,7 @@ internal fun RatingRow(preview: Map<Rating, Long>, onRate: (Rating) -> Unit) {
 }
 
 @Composable
-private fun Finished(count: Int, onAgain: () -> Unit) {
+private fun Finished(count: Int, onChallenge: () -> Unit, onAgain: () -> Unit) {
     Column(
         Modifier.fillMaxSize().tabInsets().barPadding().padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
@@ -343,5 +363,6 @@ private fun Finished(count: Int, onAgain: () -> Unit) {
         Text("Ôn xong $count thẻ", style = MaterialTheme.typography.displaySmall)
         Text("Mỗi thẻ đã được xếp lịch lại theo mức bạn nhớ.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         PushButton("Xem còn thẻ nào", onAgain, Modifier.fillMaxWidth())
+        OutlinedButton(onChallenge, Modifier.fillMaxWidth()) { Text("Vào Thử thách") }
     }
 }

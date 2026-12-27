@@ -20,7 +20,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.RepeatMode
@@ -160,31 +159,6 @@ fun TickUpNumber(target: Int, style: TextStyle, color: Color, modifier: Modifier
     LaunchedEffect(target) { v.animateTo(target.toFloat(), tween(900, easing = Settle)) }
     Text(v.value.roundToInt().toString(), modifier, color = color, style = style.copy(fontFeatureSettings = "tnum"))
 }
-
-/**
- * Dấu hiệu của app, lấy từ icon "Bình minh": mặt trời nửa vòng nhô lên khỏi đường chân trời.
- * Hiện ra thì mặt trời nhô lên một lần rồi đứng yên.
- */
-@Composable
-fun Sunrise(modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurface) {
-    val up = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { up.animateTo(1f, tween(700, easing = Settle)) }
-    Canvas(modifier) {
-        val w = size.width
-        val stroke = w * 0.06f
-        val horizon = size.height * 0.68f
-        val r = w * 0.26f
-        // mặt trời vàng như icon app, nhô quá nửa khỏi chân trời
-        val cy = horizon - r * 0.35f * up.value + r * (1 - up.value) * 0.6f
-        clipRect(bottom = horizon) {
-            drawCircle(SunGold, r, Offset(w / 2, cy))
-        }
-        drawLine(color, Offset(w * 0.12f, horizon + stroke), Offset(w * 0.88f, horizon + stroke), stroke, StrokeCap.Round)
-        drawLine(color.copy(alpha = 0.45f), Offset(w * 0.28f, horizon + stroke * 3), Offset(w * 0.72f, horizon + stroke * 3), stroke, StrokeCap.Round)
-    }
-}
-
-private val SunGold = Color(0xFFF2B33D)
 
 /** Hiện ra: trồi 6dp + rõ dần trong 280 ms, phần tử thứ [index] trễ 35 ms mỗi bậc. */
 fun Modifier.rise(index: Int = 0): Modifier = composed {

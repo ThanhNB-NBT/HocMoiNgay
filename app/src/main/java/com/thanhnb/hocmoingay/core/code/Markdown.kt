@@ -64,6 +64,7 @@ private val IMG = Regex("!\\[([^\\]]*)]\\(([^)]+)\\)")
 private val NUM_ITEM = Regex("(\\d+)\\. (.*)")
 // Nghiêng được chứa **đậm** bên trong (*I **enjoy** it.*), nên nhóm 4 cho phép cặp ** và dựng đệ quy.
 private val INLINE = Regex("`([^`]+)`|\\*\\*([^*]+)\\*\\*|~~([^~]+)~~|\\*((?:\\*\\*[^*]+\\*\\*|[^*\\s])(?:\\*\\*[^*]+\\*\\*|[^*])*?)\\*(?!\\*)")
+private val TICKS = Regex("`([^`]+)`")
 private val TABLE_RULE = Regex("\\|[\\s:|-]+")
 
 /** Markdown tối giản, đủ cho giáo trình. Khối ```mermaid hiện như code, vì sơ đồ để sang f3. */
@@ -122,6 +123,17 @@ fun inlineMd(
             g[3] != null -> withStyle(strike) { append(m.groupValues[3]) }
             else -> withStyle(italic) { append(inlineMd(m.groupValues[4], code, bold, strike, italic)) }
         }
+        last = m.range.last + 1
+    }
+    append(text.substring(last))
+}
+
+/** Thẻ ôn là chữ thường, chỉ có `code`: không dùng [inlineMd] vì công thức như `a * b * c` sẽ mất dấu sao thành chữ nghiêng. */
+fun inlineCode(text: String, code: SpanStyle): AnnotatedString = buildAnnotatedString {
+    var last = 0
+    for (m in TICKS.findAll(text)) {
+        append(text.substring(last, m.range.first))
+        withStyle(code) { append(m.groupValues[1]) }
         last = m.range.last + 1
     }
     append(text.substring(last))

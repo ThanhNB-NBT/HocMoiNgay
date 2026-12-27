@@ -65,6 +65,8 @@ import com.thanhnb.hocmoingay.core.lesson.OrderLines
 import com.thanhnb.hocmoingay.core.theme.LocalFun
 import com.thanhnb.hocmoingay.core.theme.ProvideTrack
 import com.thanhnb.hocmoingay.core.theme.Track
+import com.thanhnb.hocmoingay.core.ui.LocalMascot
+import com.thanhnb.hocmoingay.core.ui.Mood
 import com.thanhnb.hocmoingay.core.ui.Sunrise
 import com.thanhnb.hocmoingay.core.ui.PushButton
 import com.thanhnb.hocmoingay.core.ui.Pushable
@@ -176,8 +178,10 @@ private fun BottomBar(q: PlayerQueue, onNext: () -> Unit) {
     val graded = q.pos in q.graded
     val f = LocalFun.current
     val cs = MaterialTheme.colorScheme
-    var last by remember { mutableStateOf(true) } // giữ chữ khi thanh đang thu lại
-    if (r != null) last = r
+    // giữ chữ và nét mặt khi thanh đang thu lại
+    var last by remember { mutableStateOf(true) }
+    var retried by remember { mutableStateOf(false) }
+    if (r != null) { last = r; retried = q.retrying }
     val tone = when { r == null || !graded -> cs.background; r -> f.mintContainer; else -> f.coralContainer }
     val bg by animateColorAsState(tone, tween(220), label = "nền phản hồi")
     // luôn giữ chỗ: pager đổi chiều cao giữa lúc cuộn thì dừng lệch giữa hai trang
@@ -191,14 +195,24 @@ private fun BottomBar(q: PlayerQueue, onNext: () -> Unit) {
             exit = fadeOut(tween(100)) + shrinkVertically(tween(160)),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(if (last) Icons.Filled.Check else Icons.Filled.Close, null, Modifier.size(22.dp), tint = if (last) f.mint else f.coral)
-                Spacer(Modifier.width(8.dp))
+                if (LocalMascot.current) Sunrise(Modifier.size(48.dp), mood = when { !last -> Mood.WRONG; retried -> Mood.DONE; else -> Mood.RIGHT }, millis = 280)
+                else Icon(if (last) Icons.Filled.Check else Icons.Filled.Close, null, Modifier.size(22.dp), tint = if (last) f.mint else f.coral)
+                Spacer(Modifier.width(if (LocalMascot.current) 12.dp else 8.dp))
                 Text(
-                    if (last) "Chính xác" else "Chưa đúng. Thẻ này sẽ quay lại ở cuối bài.",
+                    when {
+                        !last -> "Chưa đúng. Thẻ này sẽ quay lại ở cuối bài."
+                        retried -> "Lần này đúng rồi!"
+                        else -> "Chính xác"
+                    },
                     style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
                     color = if (last) cs.onSurface else f.onCoralContainer,
                 )
             }
+        }
+        // thẻ sai quay lại: nói rõ vì sao gặp lại, và linh vật đứng yên trong lúc người học nghĩ
+        if (r == null && q.retrying) Row(verticalAlignment = Alignment.CenterVertically) {
+            if (LocalMascot.current) { Sunrise(Modifier.size(48.dp), mood = Mood.THINK, millis = 280); Spacer(Modifier.width(12.dp)) }
+            Text("Thẻ này quay lại, thử lần nữa nhé.", style = MaterialTheme.typography.titleSmall, color = cs.onSurfaceVariant)
         }
         if (r == true) PushButton("Tiếp", onNext, Modifier.fillMaxWidth(), icon = Icons.AutoMirrored.Filled.ArrowForward)
         else if (r == false) PushButton("Tiếp", onNext, Modifier.fillMaxWidth(), color = f.coral, contentColor = f.onCoral)
